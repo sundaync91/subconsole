@@ -1,0 +1,17 @@
+# Environment variables & API keys (NEVER commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Dependencies & build folders (if upgrading to Vite/React later)
+node_modules/
+dist/
+build/
+
+# OS & Editor metadata
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
