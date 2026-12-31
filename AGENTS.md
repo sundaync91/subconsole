@@ -30,6 +30,7 @@ When modifying or extending **SubConsole**, strictly follow these architectural 
       "nextBillingDate": "2026-10-08",
       "paymentMethod": "KBank Visa",
       "category": "AI & Work Software",
+      "note": "Shared workspace plan",
       "isTrial": false
     }
   ],
