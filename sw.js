@@ -1,10 +1,11 @@
-const CACHE_NAME = 'subconsole-v6';
+const CACHE_NAME = 'subconsole-v7';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './logos/meawjot.png'
 ];
 
 self.addEventListener('install', event => {
