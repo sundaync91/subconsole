@@ -862,6 +862,28 @@
       font-size: 15px;
       color: #ffffff;
       flex-shrink: 0;
+      overflow: hidden;
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .brand-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 4px;
+      background: #ffffff;
+      display: block;
+    }
+
+    .brand-logo-fallback {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      font-weight: 800;
     }
 
     .service-meta {
@@ -1448,6 +1470,15 @@
       font-weight: 800;
       display: grid;
       place-items: center;
+      overflow: hidden;
+    }
+
+    .cal-mini-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #ffffff;
+      display: block;
     }
 
     @media (min-width: 640px) {
@@ -2011,10 +2042,16 @@
             <input type="text" id="subName" placeholder="e.g. Netflix, ChatGPT Plus, Google One" required>
           </div>
 
-          <div class="field">
-            <label>Subscription Icon</label>
-            <div class="icon-picker-grid" id="iconPickerGrid"></div>
-            <input type="hidden" id="subIcon" value="auto">
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="subLogoDomain">Brand Website <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+              <input type="text" id="subLogoDomain" placeholder="e.g. netflix.com, meawjot.com">
+            </div>
+            <div class="field">
+              <label>Fallback Icon</label>
+              <div class="icon-picker-grid" id="iconPickerGrid"></div>
+              <input type="hidden" id="subIcon" value="auto">
+            </div>
           </div>
 
           <div class="form-grid form-grid-2">
@@ -2328,31 +2365,115 @@
       return palette[Math.abs(hash) % palette.length];
     }
 
-    function getSubscriptionIcon(sub) {
+    const BRAND_DOMAINS = [
+      ['chatgpt', 'chatgpt.com'],
+      ['openai', 'openai.com'],
+      ['claude', 'claude.ai'],
+      ['gemini', 'gemini.google.com'],
+      ['copilot', 'github.com'],
+      ['github', 'github.com'],
+      ['notion', 'notion.so'],
+      ['netflix', 'netflix.com'],
+      ['youtube', 'youtube.com'],
+      ['disney', 'disneyplus.com'],
+      ['spotify', 'spotify.com'],
+      ['apple music', 'music.apple.com'],
+      ['onedrive', 'onedrive.live.com'],
+      ['google one', 'one.google.com'],
+      ['icloud', 'icloud.com'],
+      ['dropbox', 'dropbox.com'],
+      ['figma', 'figma.com'],
+      ['canva', 'canva.com'],
+      ['adobe', 'adobe.com'],
+      ['cursor', 'cursor.com'],
+      ['zoom', 'zoom.us'],
+      ['prime', 'primevideo.com'],
+      ['apple', 'apple.com'],
+      ['microsoft', 'microsoft.com'],
+      ['line', 'line.me'],
+      ['grab', 'grab.com'],
+      ['shopee', 'shopee.co.th'],
+      ['lazada', 'lazada.co.th'],
+      ['viu', 'viu.com'],
+      ['wetv', 'wetv.vip'],
+      ['iqiyi', 'iq.com'],
+      ['twitch', 'twitch.tv'],
+      ['slack', 'slack.com'],
+      ['linear', 'linear.app'],
+      ['vercel', 'vercel.com'],
+      ['cloudflare', 'cloudflare.com'],
+      ['1password', '1password.com'],
+      ['bitwarden', 'bitwarden.com'],
+      ['nordvpn', 'nordvpn.com'],
+      ['expressvpn', 'expressvpn.com'],
+      ['meawjot', 'meawjot.com']
+    ];
+
+    function getBrandLogoUrl(sub) {
+      const custom = String(sub.logoDomain || '').trim();
+      if (custom) {
+        if (/^https?:\/\//i.test(custom)) return custom;
+        const cleanDomain = custom.replace(/^https?:\/\//i, '').split('/')[0].trim();
+        if (cleanDomain) {
+          return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(cleanDomain)}&sz=128`;
+        }
+      }
+      const n = String(sub.name || '').toLowerCase();
+      for (const [key, domain] of BRAND_DOMAINS) {
+        if (n.includes(key)) {
+          return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+        }
+      }
+      return null;
+    }
+
+    function getFallbackBadgeText(sub) {
       if (sub.icon && sub.icon !== 'auto') {
         return escapeHtml(sub.icon);
       }
-      const n = String(sub.name || '').toLowerCase();
-      const brandMap = [
-        ['chatgpt', '🤖'], ['openai', '🤖'], ['claude', '🧠'], ['gemini', '✨'],
-        ['copilot', '🐙'], ['github', '🐙'], ['notion', '📝'], ['netflix', '🎬'],
-        ['youtube', '▶️'], ['disney', '🏰'], ['spotify', '🎵'], ['apple music', '🎧'],
-        ['onedrive', '☁️'], ['google one', '☁️'], ['icloud', '☁️'], ['dropbox', '📦'],
-        ['figma', '🎨'], ['canva', '🖌️'], ['adobe', '🎨'], ['zoom', '📹'],
-        ['prime', '📦'], ['fitness', '💪'], ['gym', '💪'], ['cursor', '⚡']
-      ];
-      for (const [key, icon] of brandMap) {
-        if (n.includes(key)) return icon;
+      return escapeHtml(String(sub.name || '?').trim().charAt(0).toUpperCase() || '?');
+    }
+
+    function renderServiceAvatar(sub, styleAttr = '') {
+      const bg = getAvatarColor(sub.name, sub.category);
+      const fallback = getFallbackBadgeText(sub);
+      const useLogo = !sub.icon || sub.icon === 'auto';
+      const logoUrl = useLogo ? getBrandLogoUrl(sub) : null;
+
+      if (logoUrl) {
+        return `
+          <div class="service-avatar" ${styleAttr}>
+            <img class="brand-logo-img" src="${escapeHtml(logoUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+            <span class="brand-logo-fallback" style="display:none;background:${bg};">${fallback}</span>
+          </div>
+        `;
       }
-      const catIcons = {
-        'AI & Work Software': '🤖',
-        'Entertainment': '🎬',
-        'Cloud & Storage': '☁️',
-        'Health & Fitness': '💪',
-        'Music': '🎵',
-        'Utilities & Other': '⚡'
-      };
-      return catIcons[sub.category] || escapeHtml(sub.name.trim().charAt(0).toUpperCase() || '?');
+      return `
+        <div class="service-avatar" ${styleAttr}>
+          <span class="brand-logo-fallback" style="background:${bg};">${fallback}</span>
+        </div>
+      `;
+    }
+
+    function renderCalMiniBadge(sub) {
+      const bg = getAvatarColor(sub.name, sub.category);
+      const fallback = getFallbackBadgeText(sub);
+      const useLogo = !sub.icon || sub.icon === 'auto';
+      const logoUrl = useLogo ? getBrandLogoUrl(sub) : null;
+
+      if (logoUrl) {
+        return `
+          <span class="cal-mini-badge" style="background:${bg}" title="${escapeHtml(sub.name)}">
+            <img src="${escapeHtml(logoUrl)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';">
+            <span style="display:none;place-items:center;width:100%;height:100%;">${fallback}</span>
+          </span>
+        `;
+      }
+      return `<span class="cal-mini-badge" style="background:${bg}" title="${escapeHtml(sub.name)}">${fallback}</span>`;
+    }
+
+    function getSubscriptionIcon(sub) {
+      return getFallbackBadgeText(sub);
     }
 
     /* =========================================================================
@@ -2705,9 +2826,7 @@
                       <span class="date-pill-day">${dayNum}</span>
                       <span class="date-pill-mon">${monStr}</span>
                     </div>
-                    <div class="service-avatar" style="background:${getAvatarColor(sub.name, sub.category)}">
-                      ${getSubscriptionIcon(sub)}
-                    </div>
+                    ${renderServiceAvatar(sub)}
                     <div class="service-meta">
                       <div class="service-name">
                         ${escapeHtml(sub.name)}
@@ -2884,9 +3003,7 @@
                     </td>
                     <td>
                       <div style="display:flex;align-items:center;gap:10px;">
-                        <div class="service-avatar" style="width:34px;height:34px;font-size:13px;background:${getAvatarColor(sub.name, sub.category)}">
-                          ${getSubscriptionIcon(sub)}
-                        </div>
+                        ${renderServiceAvatar(sub, 'style="width:34px;height:34px;font-size:13px;"')}
                         <div>
                           <div class="service-name">
                             ${escapeHtml(sub.name)}
@@ -2944,9 +3061,7 @@
               <div class="sub-mobile-card">
                 <div class="sub-mobile-top">
                   <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-                    <div class="service-avatar" style="width:36px;height:36px;font-size:14px;background:${getAvatarColor(sub.name, sub.category)}">
-                      ${getSubscriptionIcon(sub)}
-                    </div>
+                    ${renderServiceAvatar(sub, 'style="width:36px;height:36px;font-size:14px;"')}
                     <div style="min-width:0;">
                       <div class="service-name">
                         ${escapeHtml(sub.name)}
@@ -3065,11 +3180,7 @@
               ${daySum > 0 ? `<span class="cal-day-sum tabular">${formatCompactMoney(daySum)}</span>` : ''}
             </div>
             <div class="cal-dots">
-              ${items.slice(0, 3).map(({ sub }) => `
-                <span class="cal-mini-badge" style="background:${getAvatarColor(sub.name, sub.category)}" title="${escapeHtml(sub.name)}">
-                  ${getSubscriptionIcon(sub)}
-                </span>
-              `).join('')}
+              ${items.slice(0, 3).map(({ sub }) => renderCalMiniBadge(sub)).join('')}
               ${items.length > 3 ? `<span class="cal-mini-badge" style="background:var(--ink);">+${items.length - 3}</span>` : ''}
             </div>
           </div>
@@ -3118,9 +3229,7 @@
                 <span class="date-pill-day">${day}</span>
                 <span class="date-pill-mon">${monShort}</span>
               </div>
-              <div class="service-avatar" style="background:${getAvatarColor(sub.name, sub.category)}">
-                ${getSubscriptionIcon(sub)}
-              </div>
+              ${renderServiceAvatar(sub)}
               <div class="service-meta">
                 <div class="service-name">
                   ${escapeHtml(sub.name)}
@@ -3194,6 +3303,7 @@
       const dateIn = document.getElementById('subDate');
       const payIn = document.getElementById('subPayment');
       const catIn = document.getElementById('subCategory');
+      const logoIn = document.getElementById('subLogoDomain');
       const noteIn = document.getElementById('subNote');
       const trialIn = document.getElementById('subTrial');
 
@@ -3211,6 +3321,7 @@
         dateIn.value = sub.nextBillingDate;
         payIn.value = sub.paymentMethod;
         catIn.value = sub.category;
+        if (logoIn) logoIn.value = sub.logoDomain || '';
         noteIn.value = sub.note || '';
         selectIconOption(sub.icon || 'auto');
         trialIn.checked = Boolean(sub.isTrial);
@@ -3233,6 +3344,7 @@
         dateIn.value = toYmd(todayMidnight);
         payIn.value = lastMethod;
         catIn.value = 'AI & Work Software';
+        if (logoIn) logoIn.value = '';
         noteIn.value = '';
         selectIconOption('auto');
         trialIn.checked = false;
@@ -3301,6 +3413,7 @@
       const nextBillingDate = document.getElementById('subDate').value;
       const paymentMethod = document.getElementById('subPayment').value.trim();
       const category = document.getElementById('subCategory').value;
+      const logoDomain = (document.getElementById('subLogoDomain')?.value || '').trim();
       const icon = (document.getElementById('subIcon')?.value || 'auto').trim();
       const note = document.getElementById('subNote').value.trim();
       const isTrial = document.getElementById('subTrial').checked;
@@ -3341,6 +3454,7 @@
         nextBillingDate,
         paymentMethod,
         category,
+        logoDomain,
         icon,
         note,
         isTrial
@@ -3359,6 +3473,7 @@
       if (keepOpenForAnother && !state.editingId) {
         document.getElementById('subName').value = '';
         document.getElementById('subPrice').value = '';
+        if (document.getElementById('subLogoDomain')) document.getElementById('subLogoDomain').value = '';
         document.getElementById('subNote').value = '';
         selectIconOption('auto');
         document.getElementById('subTrial').checked = false;
