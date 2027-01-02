@@ -1,4 +1,4 @@
-const CACHE_NAME = 'subconsole-v4';
+const CACHE_NAME = 'subconsole-v5';
 const ASSETS = [
   './',
   './index.html',
